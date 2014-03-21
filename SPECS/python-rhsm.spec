@@ -5,8 +5,8 @@
 
 
 Name: python-rhsm
-Version: 1.10.6
-Release: 1%{?dist}
+Version: 1.10.12
+Release: 2%{?dist}
 
 Summary: A Python library to communicate with a Red Hat Unified Entitlement Platform
 Group: Development/Libraries
@@ -17,6 +17,7 @@ License: GPLv2
 # cd client/python-rhsm
 # tito build --tag python-rhsm-$VERSION-$RELEASE --tgz
 Source0: %{name}-%{version}.tar.gz
+Patch0: python-rhsm-1.10.12-1-to-python-rhsm-1.10.12-2.patch
 URL: http://fedorahosted.org/candlepin
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
@@ -36,6 +37,7 @@ entitlements, certificates, and access to content.
 
 %prep
 %setup -q -n python-rhsm-%{version}
+%patch0 -p1
 
 %build
 %{__python} setup.py build
@@ -62,6 +64,30 @@ rm -rf %{buildroot}
 %attr(640,root,root) %{_sysconfdir}/rhsm/ca/*.pem
 
 %changelog
+* Fri Mar 21 2014 ckozak <ckozak@redhat.com> 1.10.12-2
+- Add attributes for brand_name (alikins@redhat.com)
+- updated tito.props (ckozak@redhat.com)
+- removed other releasers (ckozak@redhat.com)
+
+* Mon Feb 03 2014 ckozak <ckozak@redhat.com> 1.10.12-1
+- Add request_certs option to getEntitlementList() call (vitty@redhat.com)
+
+* Wed Jan 22 2014 ckozak <ckozak@redhat.com> 1.10.11-1
+- Fedora 18 is at end of life. (awood@redhat.com)
+
+* Mon Jan 06 2014 ckozak <ckozak@redhat.com> 1.10.10-1
+- make sure server supports guestId data (ckozak@redhat.com)
+
+* Tue Dec 17 2013 ckozak <ckozak@redhat.com> 1.10.9-1
+- Removing entitlement cert and key from getEntitlementList (ckozak@redhat.com)
+- respect http(s)_proxy env variable for proxy information (jesusr@redhat.com)
+
+* Wed Nov 27 2013 jesus m. rodriguez <jmrodri@gmail.com> 1.10.8-1
+- Add the method to retrieve all the subscriptions for an owner (wpoteat@redhat.com)
+
+* Thu Nov 14 2013 ckozak <ckozak@redhat.com> 1.10.7-1
+- getOwnerInfo introduced (vitty@redhat.com)
+
 * Thu Nov 07 2013 ckozak <ckozak@redhat.com> 1.10.6-1
 - Fix a crash that occurs when rhsm.conf is missing (ckozak@redhat.com)
 - Correct implementation of __eq__ for Content objects. (awood@redhat.com)
