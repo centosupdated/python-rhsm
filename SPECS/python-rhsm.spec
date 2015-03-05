@@ -3,10 +3,15 @@
 %{!?python_sitearch: %global python_sitearch %(%{__python} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
 %endif
 
+# Use python-simplejson on RHEL 5 as there is no json module in Python 2.4.
+# On RHEL 6, we'll use it if it's installed (see ourjson.py).
+# simplejson is not available in RHEL 7 at all.
+%global use_simplejson (0%{?rhel} && 0%{?rhel} == 5)
+
 
 Name: python-rhsm
-Version: 1.10.12
-Release: 2%{?dist}
+Version: 1.13.10
+Release: 1%{?dist}
 
 Summary: A Python library to communicate with a Red Hat Unified Entitlement Platform
 Group: Development/Libraries
@@ -17,13 +22,16 @@ License: GPLv2
 # cd client/python-rhsm
 # tito build --tag python-rhsm-$VERSION-$RELEASE --tgz
 Source0: %{name}-%{version}.tar.gz
-Patch0: python-rhsm-1.10.12-1-to-python-rhsm-1.10.12-2.patch
 URL: http://fedorahosted.org/candlepin
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 Requires: m2crypto
 Requires: python-iniparse
 Requires: rpm-python
+Requires: python-dateutil
+%if %use_simplejson
+Requires: python-simplejson
+%endif
 
 BuildRequires: python2-devel
 BuildRequires: python-setuptools
@@ -37,7 +45,6 @@ entitlements, certificates, and access to content.
 
 %prep
 %setup -q -n python-rhsm-%{version}
-%patch0 -p1
 
 %build
 %{__python} setup.py build
@@ -61,13 +68,85 @@ rm -rf %{buildroot}
 
 %{python_sitearch}/rhsm/*
 %{python_sitearch}/rhsm-*.egg-info
-%attr(640,root,root) %{_sysconfdir}/rhsm/ca/*.pem
+%attr(644,root,root) %{_sysconfdir}/rhsm/ca/*.pem
 
 %changelog
-* Fri Mar 21 2014 ckozak <ckozak@redhat.com> 1.10.12-2
+* Fri Jan 09 2015 William Poteat <wpoteat@redhat.com> 1.13.10-1
+- Add custom JSON encoding for set objects. (awood@redhat.com)
+- Update SSL context options to follow the M2Crypto standard idiom.
+  (awood@redhat.com)
+
+* Wed Jan 07 2015 Devan Goodwin <dgoodwin@rm-rf.ca> 1.13.9-1
+- Allow clients to report product tags. (awood@redhat.com)
+
+* Fri Nov 21 2014 William Poteat <wpoteat@redhat.com> 1.13.8-1
+- 
+
+* Fri Nov 07 2014 Unknown name <wpoteat@redhat.com> 1.13.7-1
+- 
+
+* Thu Oct 23 2014 Alex Wood <awood@redhat.com> 1.13.6-1
+- 1153375: Support TLSv1.2 and v1.1 by default. (alikins@redhat.com)
+- Set CA PEM files permissions to 644. (awood@redhat.com)
+
+* Thu Oct 16 2014 Devan Goodwin <dgoodwin@rm-rf.ca> 1.13.5-1
+- Renamed the "containstext" parameter to "matches." (crog@redhat.com)
+
+* Thu Oct 16 2014 Devan Goodwin <dgoodwin@rm-rf.ca> 1.13.4-1
+- Added support for contains_text to UEPConnection.getPoolsList
+  (crog@redhat.com)
+
+* Fri Oct 03 2014 Alex Wood <awood@redhat.com> 1.13.3-1
+- Make more use of setup.py. (alikins@redhat.com)
+
+* Sun Sep 07 2014 Alex Wood <awood@redhat.com> 1.13.2-1
+- Remove a 2.6ism that slipped in. (awood@redhat.com)
+
+* Thu Sep 04 2014 Alex Wood <awood@redhat.com> 1.13.1-1
+- version bump (jesusr@redhat.com)
+
+* Fri Jul 25 2014 jesus m. rodriguez <jesusr@redhat.com> 1.12.5-1
+- 1120431: Support for complex path matching. (bkearney@redhat.com)
+
+* Thu Jul 03 2014 jesus m. rodriguez <jesusr@redhat.com> 1.12.4-1
+- Add required bz flags to tito releasers. (dgoodwin@redhat.com)
+- Remove pyqver verbose flag. (alikins@redhat.com)
+- Use tox.ini to setup pep8 for 'make stylish' (alikins@redhat.com)
+- Update pyqver setup. Set min version of 2.7. (alikins@redhat.com)
+- Add libcrypto to list of libs to link to. (bcourt@redhat.com)
+
+* Mon Jun 16 2014 Michael Stead <mstead@redhat.com> 1.12.3-1
+- Add 6.6/7.1 release targets. (dgoodwin@redhat.com)
+- Add a key_path() to EntitlementCertificate (alikins@redhat.com)
+
+* Tue Jun 10 2014 Devan Goodwin <dgoodwin@rm-rf.ca> 1.12.2-1
+- Detect when operating in container mode and load host system's config.
+  (dgoodwin@redhat.com)
+- Convert doc strings to sphinx/restructuredtext (alikins@redhat.com)
+- Add setup for using sphinx for docs. (alikins@redhat.com)
+
+* Thu Jun 05 2014 jesus m. rodriguez <jesusr@redhat.com> 1.12.1-1
+- bump version to 1.12 (jesusr@redhat.com)
+- Add connection method to get available releases (mstead@redhat.com)
+
+* Mon May 26 2014 Devan Goodwin <dgoodwin@rm-rf.ca> 1.11.5-1
+- 1090350: fix time drift detection (ckozak@redhat.com)
+- 1096676: Use simplejson on RHEL 5. (dgoodwin@redhat.com)
+- 1094492: Alternate Subject needs different type that allows more characters.
+  (wpoteat@redhat.com)
+
+* Mon Apr 28 2014 ckozak <ckozak@redhat.com> 1.11.4-1
+
+* Thu Apr 10 2014 Alex Wood <awood@redhat.com> 1.11.3-1
+- Specifically check for brand_name/brand_type="" (alikins@redhat.com)
+- Support new apis for guests and hypervisors (ckozak@redhat.com)
+
+* Thu Mar 20 2014 Alex Wood <awood@redhat.com> 1.11.2-1
 - Add attributes for brand_name (alikins@redhat.com)
-- updated tito.props (ckozak@redhat.com)
-- removed other releasers (ckozak@redhat.com)
+
+* Thu Feb 27 2014 Alex Wood <awood@redhat.com> 1.11.1-1
+- rev version to 1.11.1 (ckozak@redhat.com)
+- removed rhel7 releaser (ckozak@redhat.com)
 
 * Mon Feb 03 2014 ckozak <ckozak@redhat.com> 1.10.12-1
 - Add request_certs option to getEntitlementList() call (vitty@redhat.com)
