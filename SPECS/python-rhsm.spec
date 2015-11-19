@@ -8,10 +8,12 @@
 # simplejson is not available in RHEL 7 at all.
 %global use_simplejson (0%{?rhel} && 0%{?rhel} == 5)
 
+%global _hardened_build 1
+%{!?__global_ldflags: %global __global_ldflags -Wl,-z,relro -Wl,-z,now}
 
 Name: python-rhsm
-Version: 1.13.10
-Release: 1%{?dist}
+Version: 1.15.4
+Release: 5%{?dist}
 
 Summary: A Python library to communicate with a Red Hat Unified Entitlement Platform
 Group: Development/Libraries
@@ -22,7 +24,11 @@ License: GPLv2
 # cd client/python-rhsm
 # tito build --tag python-rhsm-$VERSION-$RELEASE --tgz
 Source0: %{name}-%{version}.tar.gz
-URL: http://fedorahosted.org/candlepin
+Patch0: python-rhsm-1.15.4-1-to-python-rhsm-1.15.4-2.patch
+Patch1: python-rhsm-1.15.4-2-to-python-rhsm-1.15.4-3.patch
+Patch2: python-rhsm-1.15.4-3-to-python-rhsm-1.15.4-4.patch
+Patch3: python-rhsm-1.15.4-4-to-python-rhsm-1.15.4-5.patch
+URL: http://www.candlepinproject.org
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 Requires: m2crypto
@@ -45,9 +51,14 @@ entitlements, certificates, and access to content.
 
 %prep
 %setup -q -n python-rhsm-%{version}
+%patch0 -p1
+%patch1 -p1
+%patch2 -p1
+%patch3 -p1
 
 %build
-%{__python} setup.py build
+# create a version.py with the rpm version info
+PYTHON_RHSM_VERSION=%{version} PYTHON_RHSM_RELEASE=%{release} CFLAGS="%{optflags}" LDFLAGS="%{__global_ldflags}" %{__python} setup.py build
 
 %install
 rm -rf %{buildroot}
@@ -71,6 +82,56 @@ rm -rf %{buildroot}
 %attr(644,root,root) %{_sysconfdir}/rhsm/ca/*.pem
 
 %changelog
+* Thu Sep 10 2015 Chris Rog <crog@redhat.com> 1.15.4-5
+- 1242057: This cert is no longer used and can be removed (wpoteat@redhat.com)
+
+* Wed Sep 02 2015 Chris Rog <crog@redhat.com> 1.15.4-4
+- Adds RateLimitExceededException which is raised in response to 429 from the
+  remote host (csnyder@redhat.com)
+
+* Wed Aug 12 2015 Chris Rog <crog@redhat.com> 1.15.4-3
+- Add user-agent to rhsm requests. (alikins@redhat.com)
+- 1247890: KeyErrors are now caught when checking manager capabilities
+  (csnyder@redhat.com)
+
+* Thu Jul 23 2015 Chris Rog <crog@redhat.com> 1.15.4-2
+- Fedora 20 has been retired. (awood@redhat.com)
+
+* Fri Jul 10 2015 Chris Rog <crog@redhat.com> 1.15.4-1
+- 
+
+* Tue Jul 07 2015 Adrian Likins <alikins@redhat.com> 1.15.3-1
+- Define global_ld_flags when not already defined. (awood@redhat.com)
+- Adding tests for 202s from alikins/AsyncBind (csnyder@redhat.com)
+- Updates to accomodate candlepin/virt-who/csnyder/new_report_api
+  (csnyder@redhat.com)
+- Adding jobStatus helper methods from alikins/AsyncBind (csnyder@redhat.com)
+- HypervisorCheckIn now uses the new API, if available (csnyder@redhat.com)
+
+* Mon Jun 22 2015 Chris Rog <crog@redhat.com> 1.15.2-1
+- Added releaser configuration for RHEL 7.2 (crog@redhat.com)
+- Use non-deprecated Tito properties. (awood@redhat.com)
+
+* Thu Jun 11 2015 Alex Wood <awood@redhat.com> 1.15.1-1
+- Move Python.h include to be first include (alikins@redhat.com)
+- 1092564: Provide LDFLAGS to setup.py to enable hardened build.
+  (awood@redhat.com)
+- Bump version to 1.15 (wpoteat@redhat.com)
+- Do not process proxy environment variables if host is in no_proxy
+  (martin.matuska@axelspringer.de)
+
+* Tue Jun 02 2015 William Poteat <wpoteat@redhat.com> 1.14.3-1
+- 1225600: Default config entry needs to include the substitution string
+  (wpoteat@redhat.com)
+- Add F22 to Fedora branches. (awood@redhat.com)
+
+* Thu Feb 26 2015 Alex Wood <awood@redhat.com> 1.14.2-1
+- 1195446: Only set global socket timeout on RHEL 5. (alikins@redhat.com)
+- Cleanup up connection logging. (alikins@redhat.com)
+
+* Fri Feb 06 2015 Devan Goodwin <dgoodwin@rm-rf.ca> 1.14.1-1
+- 976855: build_py now populates version.py with ver (alikins@redhat.com)
+- 1187587: Correct project URL in spec file. (awood@redhat.com)
 * Fri Jan 09 2015 William Poteat <wpoteat@redhat.com> 1.13.10-1
 - Add custom JSON encoding for set objects. (awood@redhat.com)
 - Update SSL context options to follow the M2Crypto standard idiom.
